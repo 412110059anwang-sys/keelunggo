@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeelungGo・雨都智行｜會看天、懂在地、零幻覺的基隆旅遊決策平台</title>
+  <meta name="description" content="KeelungGo・雨都智行結合 Ontology 規則、19 處基隆知識圖譜、Open-Meteo 即時氣象與雙模式雙語介面，提供檢疫防呆、非強制雨備切換、週一公休智慧排程與全交通工具適配。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="root">
+    <div style="padding:40px;text-align:center;font-family:sans-serif;color:#486075;">
+      正在載入 KeelungGo・雨都智行…
+    </div>
+  </div>
+
+  <!-- React 18 & Leaflet 1.9.4 (Zero-Build, works directly via double-click or GitHub Pages) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- KeelungGo Modular Data, Ontology Engine, Weather Service & App -->
+  <script src="./data/keelungData.js"></script>
+  <script src="./utils/ontology.js"></script>
+  <script src="./utils/weather.js"></script>
+  <script src="./utils/chatbot.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
