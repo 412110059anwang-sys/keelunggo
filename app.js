@@ -356,7 +356,7 @@
           'div',
           { className: 'map-title' },
           mode === 'explore'
-            ? (ctx.lang === 'zh' ? '🗺️ 基隆 19 據點互動地圖' : '🗺️ Keelung 19-Spot Map')
+            ? (ctx.lang === 'zh' ? `🗺️ 基隆 ${PLACES.length} 據點互動地圖` : `🗺️ Keelung ${PLACES.length}-Spot Map`)
             : (ctx.lang === 'zh' ? '🧭 行程動線預覽' : '🧭 Route Preview')
         ),
         h(
@@ -724,7 +724,7 @@
         return;
       }
       setSyncing(true);
-      setSyncText(lang === 'zh' ? '正在同步 0 / 19 ...' : 'Syncing 0 / 19 ...');
+      setSyncText(lang === 'zh' ? `正在同步 0 / ${PLACES.length} ...` : `Syncing 0 / ${PLACES.length} ...`);
       const res = await syncGoogleRatings(PLACES, key, (done, total, okCount) => {
         setSyncText(lang === 'zh' ? `同步中 ${done} / ${total}（成功 ${okCount}）` : `Syncing ${done}/${total} (${okCount} ok)`);
       });
@@ -856,8 +856,8 @@
       {
         role: 'bot',
         text: isZh
-          ? '嗨！我是「旅遊小天才」☕\n我熟悉基隆這 19 個據點、雨備替代、週一公休與海關檢疫規則，不會瞎猜！想問什麼都可以直接打字或點下方快捷題～'
-          : 'Hi! I am your Travel Genius ☕\nI know all 19 Keelung spots, rain backups, Monday closures & customs rules with zero hallucinations. Ask anything or tap a quick prompt below!',
+          ? `嗨！我是「旅遊小天才」☕\n我熟悉基隆這 ${PLACES.length} 個據點、雨備替代、週一公休與海關檢疫規則，不會瞎猜！想問什麼都可以直接打字或點下方快捷題～`
+          : `Hi! I am your Travel Genius ☕\nI know all ${PLACES.length} Keelung spots, rain backups, Monday closures & customs rules with zero hallucinations. Ask anything or tap a quick prompt below!`,
         actions: []
       }
     ]);
@@ -1801,7 +1801,7 @@
               h(
                 'div',
                 { className: 'filter-row' },
-                h('button', { className: `chip ${zoneFilter === 'ALL' ? 'active' : ''}`, onClick: () => setZoneFilter('ALL') }, `${t.allZones} (19)`),
+                h('button', { className: `chip ${zoneFilter === 'ALL' ? 'active' : ''}`, onClick: () => setZoneFilter('ALL') }, `${t.allZones} (${PLACES.length})`),
                 Object.values(ZONE_META).map((z) => {
                   const cnt = PLACES.filter((p) => p.zone_cluster === z.id).length;
                   return h(
@@ -1838,8 +1838,8 @@
                     'span',
                     null,
                     lang === 'zh'
-                      ? `顯示 ${filteredPlaces.length} / 19 處據點`
-                      : `Showing ${filteredPlaces.length} / 19 spots`
+                      ? `顯示 ${filteredPlaces.length} / ${PLACES.length} 處據點`
+                      : `Showing ${filteredPlaces.length} / ${PLACES.length} spots`
                   ),
                   h(
                     'button',
