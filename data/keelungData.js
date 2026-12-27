@@ -1030,6 +1030,52 @@
         Taiwan_FIT: { level: '出境首選', level_en: 'Safe Classic Gift', tip_zh: '百年鳳梨酥與綠豆沙餅，每日營業好入手', tip_en: 'Century-old pineapple cakes & pastries open daily', idp: false },
         Foreign_FIT: { level: '出境首選', level_en: 'Customs-Safe Pick', tip_zh: '常溫好保存、可安心帶上飛機的百年伴手禮（無肉製品）', tip_en: 'Shelf-stable, meat-free heritage souvenir safe for customs!', idp: true }
       }
+    },
+    {
+      place_id: 'KL_20',
+      name_zh: '連珍糕餅店',
+      name_en: 'Lien Chen Pastry (Lenjen)',
+      city: '基隆市',
+      district: '仁愛區',
+      district_en: 'Ren\'ai Dist.',
+      zone_cluster: 'A_市區步行圈',
+      category: '伴手禮',
+      lat: 25.128714,
+      lng: 121.741914,
+      google_rate: 4.3,
+      is_sample_rate: true,
+      cost_level: '$1–200',
+      cost_level_en: 'NT$1–200',
+      is_sample_cost: false,
+      stay_min: 20,
+      short_desc_zh: '基隆百年老字號，招牌芋泥球與雪露超人氣，每日營業；冷藏鮮品建議當日旅途中享用。',
+      short_desc_en: 'Century-old Keelung bakery famous for fresh taro balls & snow-dew desserts; open daily. Best enjoyed chilled during your trip!',
+      address_zh: '基隆市仁愛區愛二路 42 號',
+      address_en: 'No. 42, Ai 2nd Rd., Ren\'ai Dist.',
+      indoor_type: 'Indoor_室內',
+      open_mon: true,
+      closed_days: [],
+      opening_hours_zh: '每日 08:00–21:00',
+      opening_hours_en: 'Daily 08:00–21:00',
+      rain_backup_id: null,
+      closed_alt_id: null,
+      customs_restricted: false,
+      restriction_note_zh: '芋泥球／雪露需冷藏保存，建議旅途中享用；帶回國請優先選常溫糕點或李鵠餅店',
+      restriction_note_en: 'Taro balls & snow-dew require refrigeration—enjoy locally; choose shelf-stable pastries or Lee Ku Bakery for flights',
+      bus_routes_zh: '基隆廟口旁步行 2 分',
+      bus_routes_en: '2 min walk beside Miaokou Night Market',
+      bus_codes: [],
+      parking_node: '東岸地下停車場',
+      elevator_friendly: '平地免電梯',
+      elevator_friendly_en: 'Ground-level storefront',
+      scooter_rain_risk: '低',
+      access_note_zh: '近基隆廟口與三奇壹號咖啡館，採買順路',
+      access_note_en: 'Right beside Miaokou & Senki Coffee—easy combined stop',
+      narrow_alley: false,
+      profiles: {
+        Taiwan_FIT: { level: '週一必選', level_en: 'Daily Classic', tip_zh: '百年排隊芋泥球與雪露，每日營業；記得自備保冷或當日享用', tip_en: 'Iconic fresh taro balls open daily; best enjoyed chilled same day', idp: false },
+        Foreign_FIT: { level: '在地必吃甜點', level_en: 'Local Dessert Pick', tip_zh: '超人氣基隆芋泥球（無肉製品），但屬冷藏鮮品建議在台享用，帶上飛機改選李鵠鳳梨酥', tip_en: 'Famous taro balls (meat-free), chilled & perishable—enjoy in Taiwan; pick Lee Ku for flights', idp: true }
+      }
     }
   ];
 
