@@ -24,7 +24,8 @@
     { id: 'KL_16', keys: ['圖們', 'tuman', '無水咖哩'] },
     { id: 'KL_17', keys: ['官邸作客', 'commander', '要塞司令', '日式老宅', '關東煮'] },
     { id: 'KL_18', keys: ['大王', '肉脯', '肉鬆', '肉乾', 'dawang', 'pork floss', 'jerky'] },
-    { id: 'KL_19', keys: ['李鵠', 'lee ku', '鳳梨酥', '綠豆沙餅', 'pineapple cake'] }
+    { id: 'KL_19', keys: ['李鵠', 'lee ku', '鳳梨酥', '綠豆沙餅', 'pineapple cake'] },
+    { id: 'KL_20', keys: ['連珍', 'lenjen', 'lien chen', '芋泥球', '雪露', 'taro ball', '芋泥'] }
   ];
 
   function findMentionedSpots(text) {
@@ -55,16 +56,17 @@
     // 1. Customs / Souvenir / Pork floss question
     if (/(肉鬆|肉乾|肉脯|海關|檢疫|出境|飛機|伴手禮|pork|floss|jerky|customs|flight|souvenir|airport|gift)/.test(lower)) {
       const dawang = getPlace('KL_18');
-      const leeku = getPlace('KL_19');
       const dawangClosed = isClosedOnDay(dawang, ctx.visitDay);
       if (isZh) {
         return {
           text:
             `🛂 伴手禮與海關檢疫提醒：\n\n` +
             `• 【大王肉脯店（KL_18）】現炒肉鬆與肉乾非常好吃，但含豬肉製品「嚴禁攜帶入境他國」！${ctx.travelerMode === 'Foreign_FIT' ? '您目前在「外國／郵輪」模式，僅限在台灣旅途中享用。' : '台灣旅客推薦順路仁愛市場採買。'}${dawangClosed ? `（注意：${dayLabel}公休！）` : ''}\n\n` +
-            `• 【李鵠餅店（KL_19）】百年老店鳳梨酥與綠豆沙餅，常溫好保存、無肉製品、每日營業（08:30–20:45），外國旅客可安心帶上飛機！`,
+            `• 【連珍糕餅店（KL_20）】百年芋泥球、雪露每日營業（08:00–21:00），無肉製品，但屬**冷藏鮮品**建議旅途中當日享用！\n\n` +
+            `• 【李鵠餅店（KL_19）】百年鳳梨酥與綠豆沙餅，常溫好保存、無肉製品、每日營業（08:30–20:45），最適合安心帶上飛機！`,
           actions: [
             { label: '檢視李鵠餅店', type: 'open_detail', placeId: 'KL_19' },
+            { label: '檢視連珍糕餅店', type: 'open_detail', placeId: 'KL_20' },
             { label: '檢視大王肉脯店', type: 'open_detail', placeId: 'KL_18' }
           ]
         };
@@ -73,9 +75,11 @@
         text:
           `🛂 Souvenir & Customs Guardrail:\n\n` +
           `• **Dawang Pork Floss (KL_18)** is amazing locally, but contains pork — **strictly prohibited on international flights!** Enjoy inside Taiwan only${dawangClosed ? ` (note: closed on ${dayLabel})` : ''}.\n\n` +
+          `• **Lien Chen Pastry (KL_20)** taro balls & snow-dew are open daily (08:00–21:00) and meat-free, but **chilled & perishable** — best enjoyed during your trip!\n\n` +
           `• **Lee Ku Bakery (KL_19)** pineapple cakes & mung bean pastries are shelf-stable, meat-free, open daily (08:30–20:45), and **customs-safe** for flights!`,
         actions: [
           { label: 'View Lee Ku Bakery', type: 'open_detail', placeId: 'KL_19' },
+          { label: 'View Lien Chen Pastry', type: 'open_detail', placeId: 'KL_20' },
           { label: 'View Dawang Pork Floss', type: 'open_detail', placeId: 'KL_18' }
         ]
       };
@@ -317,7 +321,7 @@
     if (isZh) {
       return {
         text:
-          `收到「${q}」！為了做到**零幻覺不瞎猜**，我會嚴格依照基隆 19 處知識圖譜與即時氣象回答。\n\n` +
+          `收到「${q}」！為了做到**零幻覺不瞎猜**，我會嚴格依照基隆 20 處知識圖譜與即時氣象回答。\n\n` +
           `你可以試試問我：\n` +
           `• 「下雨要去哪裡躲雨？」\n` +
           `• 「大王肉鬆可以帶上飛機嗎？」\n` +
@@ -333,7 +337,7 @@
     }
     return {
       text:
-        `Thanks for asking "${q}"! To stay **zero-hallucination**, I answer strictly from the 19-spot Keelung Knowledge Graph & live weather.\n\n` +
+        `Thanks for asking "${q}"! To stay **zero-hallucination**, I answer strictly from the 20-spot Keelung Knowledge Graph & live weather.\n\n` +
         `Try asking:\n` +
         `• "Where should I go in the rain?"\n` +
         `• "Can I bring pork floss on my flight?"\n` +
