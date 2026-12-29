@@ -39,7 +39,14 @@
     fetchLiveKeelungWeather
   } = window.KEELUNG_WEATHER;
 
-  const { answerQuestion } = window.KEELUNG_CHAT;
+  const {
+    answerQuestion,
+    getGeminiConfig,
+    saveGeminiConfig,
+    clearGeminiConfig,
+    testGeminiConnection,
+    askGeminiStreaming
+  } = window.KEELUNG_CHAT;
 
   const STORAGE_KEY = 'keelunggo_state_v1';
 
@@ -687,16 +694,52 @@
     );
   }
 
-  // ====== Unified API Settings Modal (Google Weather/Places/Routes + Taiwan CWA F-D0047-049) ======
-  function CwaApiModal({ t, lang, onClose, onConnected, onCleared, onRatingsSynced }) {
+  // ====== Unified API Settings Modal (Google + Taiwan CWA + Gemini Enterprise KG) ======
+  function CwaApiModal({ t, lang, onClose, onConnected, onCleared, onRatingsSynced, onGeminiUpdated }) {
     const [googleInput, setGoogleInput] = useState(() => getSavedGoogleKey());
     const [cwaInput, setCwaInput] = useState(() => getSavedCwaKey());
+    const [gemCfg, setGemCfg] = useState(() => getGeminiConfig());
     const [gStatus, setGStatus] = useState(null);
     const [cStatus, setCStatus] = useState(null);
+    const [gemStatus, setGemStatus] = useState(null);
     const [syncing, setSyncing] = useState(false);
     const [syncText, setSyncText] = useState('');
     const [testingG, setTestingG] = useState(false);
     const [testingC, setTestingC] = useState(false);
+    const [testingGem, setTestingGem] = useState(false);
+
+    const handleTestGemini = async () => {
+      setTestingGem(true);
+      setGemStatus(null);
+      const res = await testGeminiConnection(gemCfg);
+      setTestingGem(false);
+      if (res.ok) {
+        const saved = saveGeminiConfig({
+          ...gemCfg,
+          enabled: true,
+          chatId: gemCfg.chatId || res.pickedChatId || ''
+        });
+        setGemCfg(saved);
+        setGemStatus({ ok: true, msg: res.message });
+        if (onGeminiUpdated) onGeminiUpdated(saved);
+      } else {
+        setGemStatus({ ok: false, msg: res.message });
+      }
+    };
+
+    const handleToggleGemini = (checked) => {
+      const next = saveGeminiConfig({ ...gemCfg, enabled: checked });
+      setGemCfg(next);
+      if (onGeminiUpdated) onGeminiUpdated(next);
+    };
+
+    const handleClearGemini = () => {
+      clearGeminiConfig();
+      const empty = { enabled: false, baseUrl: '', projectId: '', token: '', chatId: '' };
+      setGemCfg(empty);
+      setGemStatus({ ok: true, msg: lang === 'zh' ? '已清除 Gemini Enterprise 設定，改回本地零幻覺引擎。' : 'Cleared Gemini Enterprise settings; using local ontology engine.' });
+      if (onGeminiUpdated) onGeminiUpdated(empty);
+    };
 
     const handleTestGoogle = async () => {
       const cleaned = googleInput.trim();
@@ -837,6 +880,68 @@
               h('a', { href: 'https://opendata.cwa.gov.tw/userLogin', target: '_blank', rel: 'noopener noreferrer', style: { color: 'var(--ocean-700)', fontWeight: 700, fontSize: '0.75rem', marginLeft: 4 } }, `↗ ${t.cwaGetKeyLink}`)
             ),
             cStatus && h('div', { className: `reason-item ${cStatus.ok ? 'safe' : 'danger'}` }, cStatus.msg)
+          ),
+
+          // Gemini Enterprise Knowledge Graph Assistant Section (Optional SSE Streaming)
+          h(
+            'div',
+            { style: { border: '1px solid var(--border)', borderRadius: 12, padding: 12, display: 'flex', flexDirection: 'column', gap: 8, background: 'var(--surface-muted)' } },
+            h(
+              'div',
+              { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' } },
+              h('div', { style: { fontWeight: 800, fontSize: '0.86rem', color: 'var(--espresso-900)' } }, '3. Gemini Enterprise 知識圖譜助理（旅遊小天才 SSE 串流）'),
+              h(
+                'label',
+                { style: { display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer' } },
+                h('input', {
+                  type: 'checkbox',
+                  checked: !!gemCfg.enabled,
+                  onChange: (e) => handleToggleGemini(e.target.checked),
+                  style: { accentColor: 'var(--caramel-600)' }
+                }),
+                lang === 'zh' ? '啟用串流連線' : 'Enable Streaming'
+              )
+            ),
+            h('div', { style: { fontSize: '0.72rem', color: 'var(--text-muted)', lineHeight: 1.4 } }, lang === 'zh' ? '僅存於您的瀏覽器 localStorage（絕不寫進 GitHub）。若連線失敗或未設定，會自動退回本地零幻覺引擎。' : 'Stored strictly in browser localStorage. Automatically falls back to the local ontology engine if unreachable.'),
+            h('input', {
+              type: 'text',
+              value: gemCfg.baseUrl,
+              onChange: (e) => setGemCfg({ ...gemCfg, baseUrl: e.target.value }),
+              placeholder: 'API Base URL（例：https://.../api/v1）',
+              style: { width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: '0.81rem', fontFamily: 'monospace', background: '#fff' }
+            }),
+            h(
+              'div',
+              { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 } },
+              h('input', {
+                type: 'text',
+                value: gemCfg.projectId,
+                onChange: (e) => setGemCfg({ ...gemCfg, projectId: e.target.value }),
+                placeholder: 'PROJECT_ID',
+                style: { width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: '0.81rem', fontFamily: 'monospace', background: '#fff' }
+              }),
+              h('input', {
+                type: 'text',
+                value: gemCfg.chatId,
+                onChange: (e) => setGemCfg({ ...gemCfg, chatId: e.target.value }),
+                placeholder: 'CHAT_ID（可留空自動抓）',
+                style: { width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: '0.81rem', fontFamily: 'monospace', background: '#fff' }
+              })
+            ),
+            h('input', {
+              type: 'password',
+              value: gemCfg.token,
+              onChange: (e) => setGemCfg({ ...gemCfg, token: e.target.value }),
+              placeholder: 'PROJECT_TOKEN（JWT Bearer Token）',
+              style: { width: '100%', padding: '7px 10px', borderRadius: 8, border: '1px solid var(--border-strong)', fontSize: '0.81rem', fontFamily: 'monospace', background: '#fff' }
+            }),
+            h(
+              'div',
+              { style: { display: 'flex', flexWrap: 'wrap', gap: 6 } },
+              h('button', { className: 'btn btn-ocean btn-sm', onClick: handleTestGemini, disabled: testingGem }, testingGem ? '...' : (lang === 'zh' ? '測試並儲存串流設定' : 'Test & Save')),
+              h('button', { className: 'btn btn-sm', onClick: handleClearGemini }, lang === 'zh' ? '清除設定' : 'Clear')
+            ),
+            gemStatus && h('div', { className: `reason-item ${gemStatus.ok ? 'safe' : 'danger'}` }, gemStatus.msg)
           )
         ),
         h(
@@ -848,10 +953,12 @@
     );
   }
 
-  // ====== AI Chatbox: 旅遊小天才 (Zero-Hallucination Ontology Assistant) ======
-  function TravelGeniusChat({ ctx, itineraryDays, isOpen, onToggle, onAction }) {
+  // ====== AI Chatbox: 旅遊小天才 (Local Ontology + Optional Gemini Enterprise SSE Streaming) ======
+  function TravelGeniusChat({ ctx, itineraryDays, isOpen, onToggle, onAction, geminiCfg, onOpenApiSettings }) {
     const isZh = ctx.lang === 'zh';
+    const isGeminiActive = !!(geminiCfg && geminiCfg.enabled && geminiCfg.baseUrl && geminiCfg.projectId && geminiCfg.token);
     const [input, setInput] = useState('');
+    const [sending, setSending] = useState(false);
     const [messages, setMessages] = useState(() => [
       {
         role: 'bot',
@@ -869,16 +976,49 @@
       }
     }, [messages, isOpen]);
 
-    const sendText = (raw) => {
+    const sendText = async (raw) => {
       const q = (raw !== undefined ? raw : input).trim();
-      if (!q) return;
+      if (!q || sending) return;
+      if (raw === undefined) setInput('');
+
+      // If Gemini Enterprise SSE streaming is enabled & configured, stream live answer with local fallback
+      if (isGeminiActive) {
+        const placeholderId = Date.now();
+        setSending(true);
+        setMessages((prev) => [
+          ...prev,
+          { role: 'user', text: q },
+          { role: 'bot', id: placeholderId, text: isZh ? '⏳ 正在連線 Gemini Enterprise 知識圖譜並串流回覆…' : '⏳ Querying Gemini Enterprise Knowledge Graph…', actions: [] }
+        ]);
+        try {
+          const finalText = await askGeminiStreaming(q, geminiCfg, (partial) => {
+            setMessages((prev) =>
+              prev.map((m) => (m.id === placeholderId ? { ...m, text: partial } : m))
+            );
+          });
+          setMessages((prev) =>
+            prev.map((m) => (m.id === placeholderId ? { ...m, text: finalText } : m))
+          );
+        } catch (err) {
+          const fallback = answerQuestion(q, ctx, itineraryDays);
+          const note = isZh
+            ? `（Gemini Enterprise 暫時無法連線：${err.message}，已自動切換本地零幻覺引擎回答）\n\n`
+            : `(Gemini Enterprise unavailable: ${err.message}; fell back to local ontology engine)\n\n`;
+          setMessages((prev) =>
+            prev.map((m) => (m.id === placeholderId ? { ...m, text: note + fallback.text, actions: fallback.actions || [] } : m))
+          );
+        } finally {
+          setSending(false);
+        }
+        return;
+      }
+
       const reply = answerQuestion(q, ctx, itineraryDays);
       setMessages((prev) => [
         ...prev,
         { role: 'user', text: q },
         { role: 'bot', text: reply.text, actions: reply.actions || [] }
       ]);
-      if (raw === undefined) setInput('');
     };
 
     const quickPrompts = isZh
@@ -912,10 +1052,15 @@
             'div',
             null,
             h('div', { className: 'chat-title' }, isZh ? '旅遊小天才' : 'Travel Genius'),
-            h('div', { className: 'chat-subtitle' }, isZh ? 'KeelungGo Ontology 零幻覺助手' : 'Zero-Hallucination Keelung Guide')
+            h('div', { className: 'chat-subtitle' }, isGeminiActive ? (isZh ? '🟢 Gemini Enterprise 串流模式' : '🟢 Gemini Enterprise Streaming') : (isZh ? 'KeelungGo Ontology 本地零幻覺引擎' : 'Local Ontology Guide'))
           )
         ),
-        h('button', { className: 'chat-close-btn', onClick: onToggle, title: isZh ? '收合' : 'Close' }, '×')
+        h(
+          'div',
+          { style: { display: 'flex', alignItems: 'center', gap: 6 } },
+          h('button', { className: 'chat-close-btn', onClick: onOpenApiSettings, title: isZh ? '設定 Gemini Enterprise API' : 'Configure API' }, '⚙'),
+          h('button', { className: 'chat-close-btn', onClick: onToggle, title: isZh ? '收合' : 'Close' }, '×')
+        )
       ),
       h(
         'div',
@@ -975,7 +1120,7 @@
           onChange: (e) => setInput(e.target.value),
           placeholder: isZh ? '問問景點、雨備、公休、檢疫...' : 'Ask spots, rain, hours, customs...'
         }),
-        h('button', { type: 'submit', className: 'chat-send-btn' }, isZh ? '發送' : 'Send')
+        h('button', { type: 'submit', className: 'chat-send-btn', disabled: sending }, sending ? '...' : (isZh ? '發送' : 'Send'))
       )
     );
   }
@@ -1003,6 +1148,7 @@
     const [routeLegs, setRouteLegs] = useState({});
     const [showMap, setShowMap] = useState(saved && typeof saved.showMap === 'boolean' ? saved.showMap : true);
     const [chatOpen, setChatOpen] = useState(false);
+    const [geminiCfg, setGeminiCfg] = useState(() => getGeminiConfig());
 
     // Explore filters
     const [zoneFilter, setZoneFilter] = useState('ALL');
@@ -2153,6 +2299,9 @@
           },
           onRatingsSynced: (ratingsMap) => {
             setGoogleRatings(ratingsMap);
+          },
+          onGeminiUpdated: (cfg) => {
+            setGeminiCfg(cfg);
           }
         }),
 
@@ -2162,7 +2311,9 @@
         itineraryDays,
         isOpen: chatOpen,
         onToggle: () => setChatOpen((v) => !v),
-        onAction: handleChatAction
+        onAction: handleChatAction,
+        geminiCfg,
+        onOpenApiSettings: () => setShowCwaModal(true)
       }),
 
       // Toast Notification
