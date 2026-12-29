@@ -351,5 +351,190 @@
     };
   }
 
-  window.KEELUNG_CHAT = { answerQuestion };
+  // ====== Optional Gemini Data Enterprise Assistant API (SSE Streaming) ======
+  // Security: All credentials stay strictly in browser localStorage; NEVER hardcoded!
+  const GEMINI_CFG_STORAGE = 'keelunggo_gemini_enterprise_cfg_v1';
+
+  function getGeminiConfig() {
+    try {
+      const raw = localStorage.getItem(GEMINI_CFG_STORAGE);
+      if (!raw) return { enabled: false, baseUrl: '', projectId: '', token: '', chatId: '' };
+      const parsed = JSON.parse(raw);
+      return {
+        enabled: !!parsed.enabled,
+        baseUrl: String(parsed.baseUrl || '').trim().replace(/\/+$/, ''),
+        projectId: String(parsed.projectId || '').trim(),
+        token: String(parsed.token || '').trim(),
+        chatId: String(parsed.chatId || '').trim()
+      };
+    } catch (e) {
+      return { enabled: false, baseUrl: '', projectId: '', token: '', chatId: '' };
+    }
+  }
+
+  function saveGeminiConfig(cfg) {
+    try {
+      const cleaned = {
+        enabled: !!cfg.enabled,
+        baseUrl: String(cfg.baseUrl || '').trim().replace(/\/+$/, ''),
+        projectId: String(cfg.projectId || '').trim(),
+        token: String(cfg.token || '').trim(),
+        chatId: String(cfg.chatId || '').trim()
+      };
+      localStorage.setItem(GEMINI_CFG_STORAGE, JSON.stringify(cleaned));
+      return cleaned;
+    } catch (e) {
+      return cfg;
+    }
+  }
+
+  function clearGeminiConfig() {
+    try { localStorage.removeItem(GEMINI_CFG_STORAGE); } catch (e) {}
+  }
+
+  function geminiHeaders(cfg, includeJson) {
+    const h = {
+      Authorization: `Bearer ${cfg.token}`,
+      'x-application-tenant': cfg.projectId
+    };
+    if (includeJson) h['Content-Type'] = 'application/json';
+    return h;
+  }
+
+  async function testGeminiConnection(rawCfg) {
+    const cfg = {
+      baseUrl: String(rawCfg.baseUrl || '').trim().replace(/\/+$/, ''),
+      projectId: String(rawCfg.projectId || '').trim(),
+      token: String(rawCfg.token || '').trim(),
+      chatId: String(rawCfg.chatId || '').trim()
+    };
+    if (!cfg.baseUrl || !cfg.projectId || !cfg.token) {
+      return { ok: false, message: '請填寫完整的 API Base URL、Project ID 與 Project Token。' };
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const res = await fetch(`${cfg.baseUrl}/assistant/chat/list`, {
+        method: 'GET',
+        headers: geminiHeaders(cfg, false),
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      const ct = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok) {
+        return { ok: false, message: `API 回應錯誤（HTTP ${res.status}），請檢查 Project ID 與 Token。` };
+      }
+      if (ct.includes('text/html')) {
+        return {
+          ok: false,
+          message: '這個網址回傳的是「網頁 HTML」，不是 API JSON！請到平台後台的 API 文件（Swagger/OpenAPI）或瀏覽器 F12 → Network 分頁，複製真正的後端 API 網址。'
+        };
+      }
+      const data = await res.json();
+      const chats = Array.isArray(data.data) ? data.data : [];
+      const picked = cfg.chatId || (chats.length ? chats[chats.length - 1]._id : '');
+      return {
+        ok: true,
+        chats,
+        pickedChatId: picked,
+        message: chats.length
+          ? `連線成功！共找到 ${chats.length} 個對話${picked ? `（預設使用 ${picked}）` : ''}。`
+          : 'API 連線成功（JSON 正常），但目前對話列表為空，發問時會自動嘗試建立新對話。'
+      };
+    } catch (err) {
+      clearTimeout(timer);
+      return { ok: false, message: '無法連線至該 API（網址錯誤、逾時或 CORS 限制）。' };
+    }
+  }
+
+  async function resolveGeminiChatId(cfg) {
+    if (cfg.chatId) return cfg.chatId;
+    const listRes = await fetch(`${cfg.baseUrl}/assistant/chat/list`, {
+      method: 'GET',
+      headers: geminiHeaders(cfg, false)
+    });
+    const listCt = (listRes.headers.get('content-type') || '').toLowerCase();
+    if (!listRes.ok || listCt.includes('text/html')) {
+      throw new Error('INVALID_BASE_URL');
+    }
+    const listJson = await listRes.json();
+    const chats = Array.isArray(listJson.data) ? listJson.data : [];
+    if (chats.length && chats[chats.length - 1]._id) {
+      return chats[chats.length - 1]._id;
+    }
+    // Create a new chat if list is empty
+    const createRes = await fetch(`${cfg.baseUrl}/assistant/chat/create`, {
+      method: 'POST',
+      headers: geminiHeaders(cfg, true),
+      body: JSON.stringify({})
+    });
+    if (!createRes.ok) throw new Error('CREATE_CHAT_FAILED');
+    const created = await createRes.json();
+    const newId = created?.data?.insertedId || created?.data?._id || '';
+    if (!newId) throw new Error('NO_CHAT_ID');
+    return newId;
+  }
+
+  async function askGeminiStreaming(question, cfg, onProgress) {
+    const chatId = await resolveGeminiChatId(cfg);
+    const res = await fetch(`${cfg.baseUrl}/assistant/chat/${encodeURIComponent(chatId)}`, {
+      method: 'POST',
+      headers: geminiHeaders(cfg, true),
+      body: JSON.stringify({ q: question, streaming: true })
+    });
+
+    if (!res.ok) {
+      throw new Error(`HTTP_${res.status}`);
+    }
+    const ct = (res.headers.get('content-type') || '').toLowerCase();
+    if (ct.includes('text/html')) {
+      throw new Error('HTML_RESPONSE');
+    }
+
+    // Standard non-stream JSON fallback just in case
+    if (ct.includes('application/json') && !res.body) {
+      const data = await res.json();
+      return data.result || data.data?.result || JSON.stringify(data);
+    }
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder('utf-8');
+    let buffer = '';
+    let finalResult = '';
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line.startsWith('data:')) continue;
+        const jsonStr = line.slice(5).trim();
+        if (!jsonStr || jsonStr === '[DONE]') continue;
+        try {
+          const parsed = JSON.parse(jsonStr);
+          if (parsed && parsed.result !== undefined && parsed.result !== null) {
+            finalResult = typeof parsed.result === 'string' ? parsed.result : JSON.stringify(parsed.result, null, 2);
+            if (onProgress) onProgress(finalResult);
+          }
+        } catch (e) {
+          // Ignore partial SSE JSON chunks
+        }
+      }
+    }
+
+    return finalResult || 'NO ANSWER!';
+  }
+
+  window.KEELUNG_CHAT = {
+    answerQuestion,
+    getGeminiConfig,
+    saveGeminiConfig,
+    clearGeminiConfig,
+    testGeminiConnection,
+    askGeminiStreaming
+  };
 })();
